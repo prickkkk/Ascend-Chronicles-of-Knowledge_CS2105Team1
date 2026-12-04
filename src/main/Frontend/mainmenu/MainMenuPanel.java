@@ -1,6 +1,7 @@
 package Frontend.mainmenu;
 
 import javax.imageio.ImageIO;
+import Frontend.utils.GameButton;
 import Frontend.utils.MenuArtwork;
 import javax.sound.sampled.*;
 import javax.swing.*;
@@ -20,11 +21,12 @@ public final class MainMenuPanel extends JPanel {
 
     // KAREN_ABOUT_US: Replace this text with Karen's finished introduction.
     private static final String ABOUT_US =
-            "Ascend: Chronicles of Knowledge is an educational adventure game.";
+            "We are a team of four second-year Bachelor of Science in Computer Science students from Batangas State University. As aspiring developers, we aim to apply our knowledge and skills in programming and software development to create meaningful and engaging learning experiences. Through this project, we seek to combine education and technology by developing an interactive game that encourages learning and problem-solving in Mathematics, Science, and Programming.";
 
     // TEAM_POLICIES: Replace this text with your team's policies.
     private static final String POLICIES =
-            "The team will add the game policies here.";
+            "The system is intended for educational and recreational purposes. Users are expected to use the game responsibly and follow its intended functionality. All questions, challenges, and learning materials are designed to support knowledge development in Mathematics, Science, and Programming.\n" +
+                    "\tThe project does not collect or require personal information, social media accounts, or online registration to access its features. Since the game operates offline, users are responsible for maintaining their own devices and ensuring that the system is used appropriately. Unauthorized modification, distribution, or misuse of the application is discouraged.\n";
 
     private final Preferences settings = Preferences.userRoot()
             .node("ascend/chronicles-of-knowledge/settings");
@@ -154,6 +156,7 @@ public final class MainMenuPanel extends JPanel {
 
     private void showSettings() {
         JPanel options = new JPanel(new GridLayout(0, 1, 0, 10));
+        options.setOpaque(false);
         options.add(audioSwitch("Music", "musicEnabled"));
         options.add(audioSwitch("Sound effects", "soundEffectsEnabled"));
 
@@ -164,14 +167,14 @@ public final class MainMenuPanel extends JPanel {
         });
         options.add(policiesButton);
 
-        JOptionPane.showMessageDialog(
-                this, options, "Settings", JOptionPane.PLAIN_MESSAGE
-        );
+        showInfoDialog(this, "Settings", options);
     }
 
     private JCheckBox audioSwitch(String label, String key) {
         boolean enabled = settings.getBoolean(key, true);
         JCheckBox toggle = new JCheckBox(label + (enabled ? " on" : " off"), enabled);
+        toggle.setOpaque(false);
+        toggle.setForeground(new Color(31, 33, 29));
 
         toggle.addActionListener(event -> {
             boolean on = toggle.isSelected();
@@ -194,15 +197,61 @@ public final class MainMenuPanel extends JPanel {
     }
 
     private static void showText(Component owner, String heading, String message) {
-        JTextArea text = new JTextArea(message, 6, 30);
+        JTextArea text = new JTextArea(message, 4, 26);
         text.setEditable(false);
         text.setLineWrap(true);
         text.setWrapStyleWord(true);
         text.setCaretPosition(0);
+        text.setOpaque(false);
+        text.setForeground(new Color(31, 33, 29));
 
-        JOptionPane.showMessageDialog(
-                owner, new JScrollPane(text), heading, JOptionPane.PLAIN_MESSAGE
-        );
+        JScrollPane scroll = new JScrollPane(text);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        showInfoDialog(owner, heading, scroll);
+    }
+
+    private static class InfoPanel extends JPanel {
+        private static final BufferedImage FRAME = loadImage("/assets/placeholders/infoContainer.png");
+
+        InfoPanel() {
+            super(new BorderLayout(0, 12));
+            setBorder(BorderFactory.createEmptyBorder(45, 65, 48, 65));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            if (FRAME == null) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(FRAME, 0, 0, getWidth(), getHeight(), this);
+            g.dispose();
+        }
+    }
+
+    private static void showInfoDialog(Component owner, String title, JComponent body) {
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(owner), title,
+                Dialog.ModalityType.DOCUMENT_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        InfoPanel frame = new InfoPanel();
+        frame.add(body, BorderLayout.CENTER);
+
+        JButton ok = new GameButton("OK");
+        ok.addActionListener(event -> dialog.dispose());
+        JPanel footer = row(FlowLayout.CENTER);
+        footer.add(ok);
+        frame.add(footer, BorderLayout.SOUTH);
+        dialog.setContentPane(frame);
+        dialog.getRootPane().setDefaultButton(ok);
+        frame.registerKeyboardAction(event -> dialog.dispose(), KeyStroke.getKeyStroke("ESCAPE"),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialog.pack();
+        dialog.setResizable(false);
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
     }
 
     private static BufferedImage loadImage(String path) {
