@@ -5,6 +5,7 @@ import Frontend.playerprofile.ProfileScreenPanel;
 import Frontend.titlescreen.TitleScreenPanel;
 import Frontend.portalselection.PortalSelectionPanel;
 import Frontend.utils.FontManager;
+import Frontend.story.OpeningStoryPanel;
 
 import javax.sound.sampled.Clip;
 import javax.swing.*;
@@ -16,6 +17,10 @@ public class  MainMenu extends JFrame {
 
     static final String DEFAULT_BUTTON_SOUND = "/sfx/menuSFX/buttonDefault.wav";
     static final String BACK_BUTTON_SOUND = "/sfx/menuSFX/buttonBack.wav";
+
+    // The WAV's tail crossfades into its first 2.7 seconds (44,100 frames per second).
+    // Play the intro on launch, then wrap to the frame immediately after the blended intro.
+    private static final int MENU_MUSIC_LOOP_START_FRAME = 119_070;
 
     private static final Color MENU_BACKGROUND = new Color(19, 24, 46);
     private static final Color TITLE_BACKGROUND = new Color(15, 19, 49);
@@ -38,6 +43,21 @@ public class  MainMenu extends JFrame {
     public MainMenu() {
         super("Ascend: Chronicles of Knowledge");
 
+        String logoPath = "/assets/placeholders/GAMELOGO.png";
+        java.net.URL logoUrl = MainMenu.class.getResource(logoPath);
+
+        java.io.File logoFile = new java.io.File("resources" + logoPath);
+        ImageIcon logo = (logoUrl != null)
+                ? new ImageIcon(logoUrl)
+                : new ImageIcon(logoFile.getAbsolutePath());
+
+        if (logo.getIconWidth() > 0 && logo.getIconHeight() > 0) {
+            setIconImage(logo.getImage());
+            System.out.println("Game window icon loaded.");
+        } else {
+            System.out.println("Could not load game icon. Checked: " + logoFile.getAbsolutePath());
+        }
+
         signupPanel = new ProfileScreenPanel(
                 profile,
                 this::startGameFromSignup,
@@ -46,14 +66,16 @@ public class  MainMenu extends JFrame {
 
         mathPortalPanel = new MathPortalPanel(
                 profile,
-                this::showPortalSelection,
+                this::backFromMathPortal,
                 this::selectMathBoss
         );
 
-        content.add(new TitleScreenPanel(this::openPlayerScreen), "title");
+        content.add(new TitleScreenPanel(this::onTitleTap), "title");
+        content.add(new OpeningStoryPanel(this::finishOpeningStory), "opening-story");
         content.add(createSavedPlayerScreen(), "saved-player");
         content.add(signupPanel, "signup");
         menuPanel = new MainMenuPanel(profile, playButton, this::showPortalSelection, this::updateMusic);
+        signupPanel.setTypingSound(menuPanel::playTypingSound);
         content.add(menuPanel, "menu");
         content.add(createPortalScreen(), "portals");
         content.add(mathPortalPanel, "math");
@@ -79,6 +101,9 @@ public class  MainMenu extends JFrame {
         if (content.isShowing() && menuPanel.isMusicEnabled()) {
             if (menuMusic == null) {
                 menuMusic = MainMenuPanel.loadClip("/sfx/menuSFX/mainMenu-bgm.wav");
+                if (menuMusic != null) {
+                    menuMusic.setLoopPoints(MENU_MUSIC_LOOP_START_FRAME, -1);
+                }
             }
             if (menuMusic != null && !menuMusic.isRunning()) {
                 menuMusic.loop(Clip.LOOP_CONTINUOUSLY);
@@ -93,6 +118,16 @@ public class  MainMenu extends JFrame {
     }
 
     // Called when the player taps the title screen.
+    private void onTitleTap() {
+        menuPanel.playClick();
+        openPlayerScreen();
+    }
+
+    private void finishOpeningStory() {
+        profile.putBoolean("openingStoryWatched", true);
+        showMainMenu();
+    }
+
     private void openPlayerScreen() {
         String username = profile.get("username", "").trim();
 
@@ -141,6 +176,10 @@ public class  MainMenu extends JFrame {
             menuPanel.playClick();
             showSignupScreen();
         });
+        newGameButton.addActionListener(event -> {
+            menuPanel.playClick();
+            showSignupScreen();
+        });
 
         JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 12));
         buttons.setOpaque(false);
@@ -160,7 +199,8 @@ public class  MainMenu extends JFrame {
     }
     private void startGameFromSignup() {
         menuPanel.playClick();
-        showMainMenu();
+        screens.show(content, "opening-story");
+        getRootPane().setDefaultButton(null);
     }
 
     private void backFromSignup() {
@@ -183,6 +223,7 @@ public class  MainMenu extends JFrame {
     private JPanel createPortalScreen() {
         return new PortalSelectionPanel(
                 mathButton,
+                menuPanel::playPortalSelectionSound,
                 this::showMathPortal,
                 () -> JOptionPane.showMessageDialog(this, "The Science portal is coming soon."),
                 () -> JOptionPane.showMessageDialog(this, "The Programming portal is coming soon."),
@@ -199,6 +240,11 @@ public class  MainMenu extends JFrame {
         SwingUtilities.invokeLater(mathButton::requestFocusInWindow);
     }
 
+    private void backFromMathPortal() {
+        menuPanel.playBackSound();
+        showPortalSelection();
+    }
+
     private void showMathPortal() {
         screens.show(content, "math");
         getRootPane().setDefaultButton(null);
@@ -206,6 +252,7 @@ public class  MainMenu extends JFrame {
     }
 
     private void selectMathBoss(int bossNumber) {
+        menuPanel.playPortalSelectionSound();
         // MATH_BATTLE: Open the selected boss battle here.
         // Record a victory only after the battle screen reports a win.
         JOptionPane.showMessageDialog(
