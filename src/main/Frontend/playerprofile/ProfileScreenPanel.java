@@ -1,5 +1,7 @@
 package Frontend.playerprofile;
 
+import Frontend.utils.GameButton;
+import Frontend.utils.MenuArtwork;
 import javax.swing.*;
 import java.awt.*;
 import java.util.prefs.BackingStoreException;
@@ -18,7 +20,6 @@ public class ProfileScreenPanel extends JPanel {
         setLayout(new GridBagLayout());
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        // TODO: SIGN-UP BACKGROUND PLACEHOLDER
         setBackground(new Color(15, 19, 49));
 
         JPanel page = new JPanel();
@@ -27,12 +28,12 @@ public class ProfileScreenPanel extends JPanel {
 
         JLabel title = new JLabel("ASCEND");
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 48));
-        title.setForeground(Color.WHITE);
+        title.setForeground(getBackground());
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subtitle = new JLabel("Chronicles of Knowledge");
         subtitle.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 20));
-        subtitle.setForeground(Color.WHITE);
+        subtitle.setForeground(getBackground());
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -43,11 +44,11 @@ public class ProfileScreenPanel extends JPanel {
         addField(form, 1, "Gender", genderField);
         addField(form, 2, "Age", ageField);
 
-        JButton startButton = new JButton("Start Game");
+        JButton startButton = new GameButton("Start Game");
         startButton.addActionListener(event -> saveProfile(profile, onStart));
         ageField.addActionListener(event -> startButton.doClick());
 
-        JButton backButton = new JButton("Back");
+        JButton backButton = new GameButton("Back");
         backButton.addActionListener(event -> onBack.run());
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
@@ -69,9 +70,15 @@ public class ProfileScreenPanel extends JPanel {
         add(page);
     }
 
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        MenuArtwork.drawCover(g, MenuArtwork.MENU, getWidth(), getHeight());
+    }
+
     private void addField(JPanel form, int row, String text, JComponent field) {
         JLabel label = new JLabel(text);
-        label.setForeground(Color.WHITE);
+        label.setForeground(getBackground());
         label.setLabelFor(field);
 
         GridBagConstraints labelPosition = new GridBagConstraints();
